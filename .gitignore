@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+keys/
+
+# Databases & runtime storage
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/
+uploads/
+evidence_store/
+storage/
+
+# Sample outputs / temp
+*.pdf
+!docs/screenshots/*.pdf
+sample_data/
+tmp/
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+.cache/
+.env
+*.db
+*.pem
+*.key
+uploads/

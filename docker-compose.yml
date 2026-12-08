@@ -1,0 +1,18 @@
+services:
+  forensight:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: forensight-app
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - forensight_data:/app/data
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  forensight_data:

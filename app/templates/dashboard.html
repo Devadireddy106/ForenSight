@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ForenSight{% endblock %}
+{% block body %}
+<main class="container" style="margin-top:1.75rem;">
+  {% if placeholder_key_warning %}
+  <div class="banner banner-warn">
+    <strong>Development Key Active:</strong> Using local demo placeholder <code>FORENSIGHT_MASTER_KEY</code>. Generate a random 32-byte key in <code>.env</code> before production use.
+  </div>
+  {% endif %}
+
+  <div class="grid grid-3" style="margin-bottom:1.5rem;">
+    <div class="card">
+      <div class="muted">Custody Ledger Status</div>
+      <div style="margin-top:0.4rem;">
+        {% if custody.verified %}
+          <span class="badge badge-verified">Custody Chain: Verified ({{ custody.total_entries }})</span>
+        {% else %}
+          <span class="badge badge-broken">Broken at Entry #{{ custody.broken_at_seq }}</span>
+        {% endif %}
+      </div>
+      <div class="mono muted" style="margin-top:0.45rem;">Head: {{ custody.head_hash[:20] }}...</div>
+    </div>
+
+    <div class="card">
+      <div class="muted">Plan &amp; Monthly Usage</div>
+      <div style="font-size:1.1rem;font-weight:700;margin-top:0.25rem;">{{ plan.display_name }}</div>
+      <div class="muted">
+        {% if plan.cases_per_month is none %}
+          {{ used_this_month }} cases this month (Unlimited)
+        {% else %}
+          {{ used_this_month }} / {{ plan.cases_per_month + ctx.org.extra_case_credits }} monthly cases used &bull; {{ plan.max_upload_mb }} MB cap
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="muted">Instant Portfolio / Triage Demo</div>
+        <div style="font-weight:700;margin-top:0.2rem;">Load Synthetic Multi-Vector Incident</div>
+      </div>
+      {% if ctx.user.role in ['admin', 'analyst'] %}
+      <form method="post" action="/api/cases/demo" style="margin-top:0.75rem;">
+        <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+        <button type="submit" class="btn btn-emerald" style="width:100%;">Load Demo Case (1-Click)</button>
+      </form>
+      {% else %}
+      <span class="muted" style="margin-top:0.5rem;">Viewer role is read-only.</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="align-items:start;">
+    <section class="card">
+      <h2 class="section-title">Investigation Cases ({{ cases|length }})</h2>
+      {% if cases %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Case</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in cases %}
+            <tr>
+              <td>
+                <a href="/cases/{{ c.id }}" style="font-weight:600;">{{ c.title }}</a>
+                {% if c.is_demo %}<span class="badge badge-info">Demo</span>{% endif %}
+                {% if c.client_workspace %}<div class="muted">{{ c.client_workspace }}</div>{% endif %}
+              </td>
+              <td><span class="badge badge-info">{{ c.status }}</span></td>
+              <td class="muted">{{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td><a class="btn btn-outline btn-sm" href="/cases/{{ c.id }}">Open</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">No cases yet. Click <strong>Load Demo Case</strong> or create a new case.</p>
+      {% endif %}
+    </section>
+
+    {% if ctx.user.role in ['admin', 'analyst'] %}
+    <section class="card">
+      <h2 class="section-title">Create New Case</h2>
+      <form method="post" action="/api/cases">
+        <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+        <div class="form-group">
+          <label for="title">Incident / Case Title</label>
+          <input id="title" name="title" type="text" placeholder="e.g. Prod SSH Compromise Triage" required />
+        </div>
+        <div class="form-group">
+          <label for="client_workspace">Client Workspace (optional, MSP)</label>
+          <input id="client_workspace" name="client_workspace" type="text" placeholder="Client A Pvt Ltd" />
+        </div>
+        <div class="form-group">
+          <label for="description">Scope / Initial Notes</label>
+          <textarea id="description" name="description" rows="3" placeholder="Suspicious logins reported at 02:15 IST..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Create Case</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

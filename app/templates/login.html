@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Login — ForenSight{% endblock %}
+{% block body %}
+<main class="container" style="max-width:460px; margin-top:3rem;">
+  <div class="card">
+    <h1 class="section-title" style="font-size:1.35rem;">Sign In to ForenSight</h1>
+    <p class="muted">Protected with Argon2id, HttpOnly sessions, rate limiting, and lockout.</p>
+    <form method="post" action="/api/auth/login">
+      <div class="form-group">
+        <label for="email">Work Email</label>
+        <input id="email" name="email" type="email" required autocomplete="email" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+    </form>
+    <p class="muted" style="margin-top:1rem; text-align:center;">
+      New organization? <a href="/register">Create workspace</a>
+    </p>
+  </div>
+</main>
+{% endblock %}

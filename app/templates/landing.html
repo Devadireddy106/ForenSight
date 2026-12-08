@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}ForenSight — Evidence-Grade Incident Triage in Minutes{% endblock %}
+{% block body %}
+<section class="hero">
+  <div class="container">
+    <span class="brand-tag" style="margin-bottom:0.8rem;display:inline-block;">100% LOCAL &bull; ZERO EXTERNAL AI CALLS &bull; INDIA CERT-IN / DPDP READY</span>
+    <h1>Evidence-grade incident triage in minutes.</h1>
+    <p>
+      Built for Indian SMEs, IT service providers (MSPs), and security consultants who need
+      tamper-evident chain of custody, MITRE ATT&amp;CK timelines, and lawyer-ready draft reports
+      without shipping sensitive logs to third-party clouds.
+    </p>
+    <div style="margin-top:1.5rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
+      <a href="/register" class="btn btn-emerald">Create Workspace &amp; Try 1-Click Demo</a>
+      <a href="/login" class="btn btn-dark">Sign In</a>
+    </div>
+  </div>
+</section>
+
+<main class="container" style="margin-top:2rem;">
+  <div class="grid grid-3" style="margin-bottom:2rem;">
+    <div class="card">
+      <h2 class="section-title">The Problem</h2>
+      <p class="muted">
+        When an SME faces an SSH intrusion, web SQLi probe, or BEC phishing email, logs sit scattered
+        across servers. Without a full-time DFIR team, critical evidence gets overwritten and CERT-In's
+        6-hour reporting window is missed.
+      </p>
+    </div>
+    <div class="card" id="how-it-works">
+      <h2 class="section-title">How ForenSight Works</h2>
+      <p class="muted">
+        1. Upload Linux auth, Nginx/Apache, Windows CSV, JSON, or .eml evidence.<br/>
+        2. Files are SHA-256 hashed, encrypted with AES-256-GCM, and recorded in a hash-chained custody log.<br/>
+        3. Rule + ML detectors build a MITRE ATT&amp;CK timeline and export a Section 63 BSA draft PDF.
+      </p>
+    </div>
+    <div class="card" id="privacy">
+      <h2 class="section-title">Privacy-First Promise</h2>
+      <p class="muted">
+        Zero external LLM or telemetry calls. Plaintext evidence is never written to disk.
+        Automatic PII masking (192.168.x.x, a***@domain) is ON by default for exports, with
+        per-organization retention and secure deletion.
+      </p>
+    </div>
+  </div>
+
+  <section id="pricing" style="margin-bottom:2rem;">
+    <h2 class="section-title">Simple Plans for SMEs &amp; MSPs</h2>
+    <div class="grid grid-4">
+      {% for p in plans %}
+      <div class="card">
+        <div class="badge badge-info" style="margin-bottom:0.5rem;">{{ p.tier }}</div>
+        <h3 style="margin:0 0 0.25rem 0;">{{ p.display_name }}</h3>
+        <div style="font-size:1.2rem;font-weight:700;color:var(--primary);margin-bottom:0.5rem;">{{ p.price_label }}</div>
+        <p class="muted" style="margin:0;">{{ p.summary }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section id="contact" class="card">
+    <h2 class="section-title">Contact &amp; Forensic Disclaimer</h2>
+    <p class="muted" style="margin:0;">
+      ForenSight is an incident triage and reporting aid designed to assist defenders and consultants.
+      It is <strong>not</strong> a replacement for a certified digital forensic examiner or legal counsel.
+      For academic/research inquiries or MSP deployments: <span class="mono">security@forensight.local</span>
+    </p>
+  </section>
+</main>
+{% endblock %}

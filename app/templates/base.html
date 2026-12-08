@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  {% if ctx %}
+  <meta name="csrf-token" content="{{ ctx.session.csrf_token }}" />
+  {% endif %}
+  <title>{% block title %}ForenSight — Evidence-Grade Incident Triage{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <script src="/static/js/htmx.min.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="{{ '/dashboard' if ctx else '/' }}">
+        <span>ForenSight</span>
+        <span class="brand-tag">LOCAL TRIAGE</span>
+      </a>
+      <nav class="nav-links">
+        {% if ctx %}
+          <a href="/dashboard">Cases</a>
+          <a href="/admin">Org &amp; Custody</a>
+          <span class="muted" style="color:#94a3b8;">{{ ctx.org.name }} ({{ ctx.user.role }})</span>
+          <form method="post" action="/api/auth/logout" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+            <button type="submit" class="btn btn-dark btn-sm">Logout</button>
+          </form>
+        {% else %}
+          <a href="/#how-it-works">How It Works</a>
+          <a href="/#privacy">Privacy</a>
+          <a href="/#pricing">Pricing</a>
+          <a href="/login">Login</a>
+          <a href="/register" class="btn btn-primary btn-sm">Start Free</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  {% block body %}{% endblock %}
+
+  <footer class="footer">
+    <div class="container">
+      <strong>ForenSight</strong> — Evidence-grade incident triage in minutes.
+      Triage &amp; reporting aid only; NOT a replacement for a certified forensic examiner or legal counsel.
+      All log parsing, ML anomaly scoring, encryption, and PDF generation run 100% locally.
+    </div>
+  </footer>
+</body>
+</html>

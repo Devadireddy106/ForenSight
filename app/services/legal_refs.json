@@ -1,0 +1,77 @@
+{
+  "disclaimer": "Potentially relevant provisions (informational, not legal advice). Consult qualified Indian cyber-law counsel before regulatory filing or litigation.",
+  "provisions": [
+    {
+      "id": "it_act_43",
+      "statute": "Information Technology Act, 2000 (amended 2008)",
+      "section": "Section 43 & 43A",
+      "title": "Unauthorized Access, Data Damage & Failure to Protect Sensitive Data",
+      "summary": "Civil liability/compensation for accessing a computer system without permission, downloading/extracting data, introducing contaminants, or disrupting services.",
+      "relevant_techniques": ["T1110", "T1078", "T1190", "T1595", "T1070"]
+    },
+    {
+      "id": "it_act_66",
+      "statute": "Information Technology Act, 2000",
+      "section": "Section 66",
+      "title": "Computer-Related Offences",
+      "summary": "Criminalizes dishonest or fraudulent acts covered under Section 43, including unauthorized intrusion, privilege abuse, and tampering with audit trails.",
+      "relevant_techniques": ["T1110", "T1078", "T1068", "T1548", "T1190", "T1070", "T1136"]
+    },
+    {
+      "id": "it_act_66c",
+      "statute": "Information Technology Act, 2000",
+      "section": "Section 66C",
+      "title": "Punishment for Identity Theft",
+      "summary": "Fraudulent or dishonest use of another person's electronic signature, password, or unique identification feature (compromised credentials or sprayed accounts).",
+      "relevant_techniques": ["T1110", "T1078", "T1566"]
+    },
+    {
+      "id": "it_act_66d",
+      "statute": "Information Technology Act, 2000",
+      "section": "Section 66D",
+      "title": "Cheating by Personation Using Computer Resource",
+      "summary": "Relevant to phishing, spoofed Reply-To/sender headers, business email compromise (BEC), and impersonation attacks.",
+      "relevant_techniques": ["T1566"]
+    },
+    {
+      "id": "it_act_67",
+      "statute": "Information Technology Act, 2000",
+      "section": "Section 67 / 67A",
+      "title": "Publishing/Transmitting Obscene Material in Electronic Form",
+      "summary": "Applicable only if unauthorized web defacement, malicious uploads, or compromised email/web channels are abused to host or transmit prohibited content.",
+      "relevant_techniques": ["T1190"]
+    },
+    {
+      "id": "it_act_69",
+      "statute": "Information Technology Act, 2000",
+      "section": "Section 69 & 69B",
+      "title": "Lawful Interception, Monitoring & Traffic Data Preservation",
+      "summary": "Governs lawful directions by authorized government agencies for decryption, traffic data collection, or monitoring during national/cybersecurity investigations.",
+      "relevant_techniques": ["T1070", "ML-ANOMALY"]
+    },
+    {
+      "id": "cert_in_2022",
+      "statute": "CERT-In Directions (28 April 2022) u/s 70B(6) IT Act",
+      "section": "6-Hour Incident Reporting & 180-Day Log Retention",
+      "title": "Mandatory Reporting to CERT-In & Rolling Log Preservation",
+      "summary": "Service providers, intermediaries, data centres, and corporate bodies must report specified cyber incidents (brute-force scans, unauthorized access, web exploitation, phishing, data breaches) to CERT-In within 6 hours of noticing and retain ICT logs for 180 days in Indian jurisdiction.",
+      "relevant_techniques": ["T1110", "T1078", "T1068", "T1548", "T1190", "T1595", "T1070", "T1136", "T1566", "ML-ANOMALY"]
+    },
+    {
+      "id": "dpdp_2023",
+      "statute": "Digital Personal Data Protection Act, 2023",
+      "section": "Section 8(6) — Personal Data Breach Intimation",
+      "title": "Data Fiduciary Notification to Board & Affected Data Principals",
+      "summary": "If personal data processed by the organization is likely compromised (e.g., via SQLi, compromised admin accounts, or phishing), the Data Fiduciary must notify the Data Protection Board of India and each affected Data Principal.",
+      "relevant_techniques": ["T1078", "T1190", "T1548", "T1566", "T1136"]
+    },
+    {
+      "id": "bsa_2023_63",
+      "statute": "Bharatiya Sakshya Adhiniyam, 2023 (replaces Indian Evidence Act s.65B)",
+      "section": "Section 63",
+      "title": "Admissibility of Electronic Records & Hash Certification",
+      "summary": "Electronic records require a Section 63 certificate signed by a person in charge of the device/system and an expert (Part A & Part B of Schedule), including SHA-256/hash values and lawful custody details.",
+      "relevant_techniques": ["T1110", "T1078", "T1068", "T1548", "T1190", "T1595", "T1070", "T1136", "T1566", "ML-ANOMALY"]
+    }
+  ]
+}

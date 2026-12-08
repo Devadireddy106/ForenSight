@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% block title %}{{ case.title }} — ForenSight{% endblock %}
+{% block body %}
+<main class="container" style="margin-top:1.5rem;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+    <div>
+      <div class="muted"><a href="/dashboard">&larr; Back to Cases</a> &bull; Case ID: <span class="mono">{{ case.id }}</span></div>
+      <h1 style="margin:0.25rem 0; font-size:1.5rem;">{{ case.title }}</h1>
+      {% if case.description %}<p class="muted" style="margin:0;">{{ case.description }}</p>{% endif %}
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+      {% if custody.verified and not evidence_tampered %}
+        <span class="badge badge-verified">Custody Chain: Verified ({{ custody.total_entries }})</span>
+      {% elif not custody.verified %}
+        <span class="badge badge-broken">Custody Broken at Entry #{{ custody.broken_at_seq }}</span>
+      {% else %}
+        <span class="badge badge-broken">Evidence Tamper Detected!</span>
+      {% endif %}
+
+      <form method="post" action="/api/cases/{{ case.id }}/verify">
+        <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+        <button type="submit" class="btn btn-outline btn-sm">Verify Integrity &amp; Chain</button>
+      </form>
+
+      <a href="/api/cases/{{ case.id }}/report.pdf?mask={{ 'true' if mask_pii else 'false' }}" class="btn btn-primary btn-sm">
+        Download PDF Report ({{ 'Masked' if mask_pii else 'Unmasked' }})
+      </a>
+    </div>
+  </div>
+
+  {% if not custody.verified %}
+  <div class="banner banner-danger">
+    <strong>FORENSIC INTEGRITY ALERT:</strong> Custody chain verification failed at entry #{{ custody.broken_at_seq }}.
+    Reason: {{ custody.reason }}
+  </div>
+  {% endif %}
+  {% if evidence_tampered %}
+  <div class="banner banner-danger">
+    <strong>EVIDENCE TAMPERING DETECTED:</strong> One or more encrypted evidence blobs failed SHA-256 or AES-GCM authentication!
+  </div>
+  {% endif %}
+
+  <!-- Controls bar -->
+  <div class="card" style="margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+    <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+      <span class="muted"><strong>PII Masking:</strong></span>
+      {% if mask_pii %}
+        <span class="badge badge-verified">ON (IPs &amp; Emails Masked)</span>
+      {% else %}
+        <span class="badge badge-medium">OFF (Raw Identifiers Visible)</span>
+      {% endif %}
+      {% if ctx.user.role in ['admin', 'analyst'] %}
+      <form method="post" action="/api/cases/{{ case.id }}/toggle-mask" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+        <button type="submit" class="btn btn-outline btn-sm">Toggle PII Masking</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+      {% if ctx.user.role in ['admin', 'analyst'] %}
+      <form method="post" action="/api/cases/{{ case.id }}/analyze" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+        <button type="submit" class="btn btn-outline btn-sm">Re-Run Detectors</button>
+      </form>
+      <form method="post" action="/api/cases/{{ case.id }}/delete" data-confirm="Securely wipe encrypted evidence and delete this case? Deletion will be logged in the custody chain." style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+        <button type="submit" class="btn btn-danger btn-sm">Delete Case Now</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Metrics & Kill Chain -->
+  <div class="grid grid-4" style="margin-bottom:1rem;">
+    <div class="card"><div class="muted">Total Events</div><div style="font-size:1.4rem;font-weight:700;">{{ analytics.total_events }}</div></div>
+    <div class="card"><div class="muted">Critical / High</div><div style="font-size:1.4rem;font-weight:700;color:var(--red);">{{ analytics.severity_counts.critical }} / {{ analytics.severity_counts.high }}</div></div>
+    <div class="card"><div class="muted">Medium / ML Info</div><div style="font-size:1.4rem;font-weight:700;">{{ analytics.severity_counts.medium }} / {{ analytics.severity_counts.info }}</div></div>
+    <div class="card"><div class="muted">Evidence Files</div><div style="font-size:1.4rem;font-weight:700;">{{ evidences|length }}</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem;">
+    <h2 class="section-title">Kill-Chain Summary (MITRE ATT&amp;CK)</h2>
+    <div class="kill-chain">
+      {% for st in analytics.kill_chain %}
+      <div class="kc-step {{ 'active' if st.active else '' }}">
+        <div style="font-weight:700;font-size:0.8rem;">{{ st.stage }}</div>
+        <div class="muted" style="font-size:0.75rem;">
+          {% if st.active %}
+            {{ st.count }} finding(s): {{ st.techniques|join(', ') }}
+          {% else %}
+            No detections
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Upload & Evidence Inventory -->
+  <div class="grid grid-2" style="margin-bottom:1rem; align-items:start;">
+    <section class="card">
+      <h2 class="section-title">Encrypted Evidence Vault (AES-256-GCM)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>File</th><th>Parsed/Skip</th><th>SHA-256</th><th>Integrity</th></tr>
+          </thead>
+          <tbody>
+            {% for ev in evidences %}
+            <tr>
+              <td><strong>{{ ev.original_filename }}</strong><div class="muted">{{ ev.size_bytes }} B</div></td>
+              <td>{{ ev.parsed_count }} / {{ ev.skipped_count }}</td>
+              <td class="mono">{{ ev.sha256_hex[:20] }}...</td>
+              <td>
+                {% if ev.integrity_status == 'verified' %}
+                  <span class="badge badge-verified">Verified</span>
+                {% else %}
+                  <span class="badge badge-broken">{{ ev.integrity_status }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="muted">No evidence uploaded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {% if ctx.user.role in ['admin', 'analyst'] %}
+    <section class="card">
+      <h2 class="section-title">Upload Log / Email Evidence</h2>
+      <p class="muted">Allowed: <code>.log</code>, <code>.txt</code>, <code>.csv</code>, <code>.json</code>, <code>.eml</code> (max {{ plan.max_upload_mb }} MB). Encrypted in memory; plaintext never touches disk.</p>
+      <form method="post" action="/api/cases/{{ case.id }}/upload" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+        <div class="form-group">
+          <input type="file" name="file" accept=".log,.txt,.csv,.json,.eml" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Hash, Encrypt &amp; Analyze</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+
+  <!-- Top IPs & Accounts -->
+  <div class="grid grid-2" style="margin-bottom:1rem;">
+    <div class="card">
+      <h2 class="section-title">Top Source IPs</h2>
+      <table>
+        <thead><tr><th>Source IP</th><th>Events</th></tr></thead>
+        <tbody>
+          {% for row in analytics.top_ips %}
+          <tr><td class="mono">{{ row.ip }}</td><td>{{ row.events }}</td></tr>
+          {% else %}
+          <tr><td colspan="2" class="muted">No IP addresses recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2 class="section-title">Affected Accounts</h2>
+      <table>
+        <thead><tr><th>Account</th><th>Events</th></tr></thead>
+        <tbody>
+          {% for row in analytics.affected_accounts %}
+          <tr><td class="mono">{{ row.user }}</td><td>{{ row.events }}</td></tr>
+          {% else %}
+          <tr><td colspan="2" class="muted">No accounts recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Findings Table -->
+  <section class="card" style="margin-bottom:1rem;">
+    <h2 class="section-title">Detection Findings ({{ findings|length }})</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Severity &amp; ATT&amp;CK</th><th>Finding &amp; Plain-English Explanation</th><th>Events</th></tr>
+        </thead>
+        <tbody>
+          {% for f in findings %}
+          <tr>
+            <td style="min-width:170px;">
+              <span class="badge badge-{{ f.severity }}">{{ f.severity }}</span>
+              {% if f.is_ml_anomaly %}
+                <div style="margin-top:0.35rem;"><span class="badge badge-ml">ML Anomaly Signal</span></div>
+              {% endif %}
+              <div class="mono" style="margin-top:0.35rem;">{{ f.attack_technique_id }} &bull; {{ f.confidence }}%</div>
+              <div class="muted" style="font-size:0.75rem;">{{ f.attack_tactic }}</div>
+            </td>
+            <td>
+              <strong>{{ f.title }}</strong>
+              <p style="margin:0.35rem 0;">{{ f.explanation }}</p>
+              <div class="muted"><strong>Recommended:</strong> {{ f.recommendation }}</div>
+              <div id="drill-{{ f.id }}" class="drawer-events" hidden></div>
+            </td>
+            <td>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                data-drill-url="/api/cases/{{ case.id }}/findings/{{ f.id }}/events?mask={{ 'true' if mask_pii else 'false' }}"
+                data-target="drill-{{ f.id }}">
+                Inspect ({{ f.event_count }})
+              </button>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="muted">No findings yet. Upload evidence and click Analyze.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Unified Timeline -->
+  <section class="card" style="margin-bottom:1rem;">
+    <h2 class="section-title">Unified Chronological Attack Timeline (Collapsed Repeats)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>UTC Window</th><th>Source</th><th>ATT&amp;CK</th><th>Collapsed Event Cluster</th></tr>
+        </thead>
+        <tbody>
+          {% for t in timeline %}
+          <tr>
+            <td class="mono" style="white-space:nowrap;">{{ t.start_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td>{{ t.source }}</td>
+            <td><span class="badge badge-{{ t.severity }}">{{ t.attack_technique_id }}</span></td>
+            <td>{{ t.summary }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="muted">No timeline events yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Legal & Custody Log -->
+  <div class="grid grid-2">
+    <section class="card">
+      <h2 class="section-title">Indian Legal Reference Mapper</h2>
+      <p class="muted"><strong>{{ legal.disclaimer }}</strong></p>
+      <ul style="padding-left:1.1rem; margin:0; font-size:0.85rem;">
+        {% for prov in legal.provisions %}
+        <li style="margin-bottom:0.5rem;">
+          <strong>{{ prov.statute }} ({{ prov.section }}):</strong> {{ prov.summary }}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Case Custody Chain Entries</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Seq</th><th>Action</th><th>Actor</th><th>Entry Hash</th></tr></thead>
+          <tbody>
+            {% for ce in custody_entries %}
+            <tr>
+              <td>#{{ ce.seq }}</td>
+              <td>{{ ce.action }}</td>
+              <td class="muted">{{ ce.actor_email }}</td>
+              <td class="mono">{{ ce.entry_hash[:18] }}...</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+{% endblock %}

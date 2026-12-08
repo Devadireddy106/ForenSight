@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Organization &amp; Custody — ForenSight{% endblock %}
+{% block body %}
+<main class="container" style="margin-top:1.75rem;">
+  <h1 style="margin:0 0 1rem 0; font-size:1.5rem;">Organization Governance, RBAC &amp; Custody Ledger</h1>
+
+  {% if not custody.verified %}
+  <div class="banner banner-danger">
+    <strong>CUSTODY CHAIN BROKEN AT ENTRY #{{ custody.broken_at_seq }}:</strong> {{ custody.reason }}
+  </div>
+  {% else %}
+  <div class="banner banner-ok">
+    <strong>CUSTODY CHAIN VERIFIED:</strong> {{ custody.total_entries }} immutable entries validated. Head SHA-256: <span class="mono">{{ custody.head_hash }}</span>
+  </div>
+  {% endif %}
+
+  <div class="grid grid-2" style="align-items:start; margin-bottom:1.5rem;">
+    <section class="card">
+      <h2 class="section-title">Team Members ({{ users|length }})</h2>
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Update</th></tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>{{ u.full_name }}</td>
+            <td class="mono">{{ u.email }}</td>
+            <td><span class="badge badge-info">{{ u.role }}</span></td>
+            <td>
+              {% if ctx.user.role == 'admin' %}
+              <form method="post" action="/api/admin/users/{{ u.id }}/role" style="display:flex;gap:0.35rem;">
+                <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+                <select name="role" style="width:auto;padding:0.25rem;">
+                  <option value="admin" {{ 'selected' if u.role == 'admin' else '' }}>admin</option>
+                  <option value="analyst" {{ 'selected' if u.role == 'analyst' else '' }}>analyst</option>
+                  <option value="viewer" {{ 'selected' if u.role == 'viewer' else '' }}>viewer</option>
+                </select>
+                <button type="submit" class="btn btn-outline btn-sm">Save</button>
+              </form>
+              {% else %}
+              <span class="muted">Admin only</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if ctx.user.role == 'admin' %}
+      <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0;" />
+      <h3 style="margin:0 0 0.5rem 0;font-size:0.95rem;">Invite Team Member</h3>
+      <form method="post" action="/api/admin/invite">
+        <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+        <div class="grid grid-2">
+          <div class="form-group"><label>Full Name</label><input name="full_name" type="text" required /></div>
+          <div class="form-group"><label>Email</label><input name="email" type="email" required /></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label>Role</label>
+            <select name="role">
+              <option value="analyst">analyst</option>
+              <option value="viewer">viewer</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Initial Password</label><input name="temp_password" type="password" minlength="8" required /></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Add User</button>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Retention, Plan &amp; MSP White-Label</h2>
+      <p class="muted">Current Plan: <strong>{{ plan.display_name }}</strong> ({{ used_this_month }} non-demo cases this month)</p>
+      {% if ctx.user.role == 'admin' %}
+      <form method="post" action="/api/admin/retention" style="margin-bottom:1rem;">
+        <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+        <div class="form-group">
+          <label>Data Retention Window (Days, max {{ plan.retention_days_max }} on {{ plan.tier }})</label>
+          <input name="retention_days" type="number" min="1" max="{{ plan.retention_days_max }}" value="{{ ctx.org.retention_days }}" />
+        </div>
+        <button type="submit" class="btn btn-outline btn-sm">Update Retention Policy</button>
+      </form>
+
+      <form method="post" action="/api/admin/retention/purge" style="margin-bottom:1.25rem;">
+        <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+        <button type="submit" class="btn btn-danger btn-sm">Run Scheduled Purge Now</button>
+      </form>
+
+      <form method="post" action="/api/admin/plan">
+        <input type="hidden" name="csrf_token" value="{{ ctx.session.csrf_token }}" />
+        <div class="form-group">
+          <label>Plan Tier (Offline Billing Stub)</label>
+          <select name="plan_tier">
+            {% for p in plans %}
+            <option value="{{ p.tier }}" {{ 'selected' if ctx.org.plan_tier == p.tier else '' }}>{{ p.display_name }} ({{ p.price_label }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>MSP White-Label Brand Name (MSP plan)</label>
+          <input name="white_label_name" type="text" value="{{ ctx.org.white_label_name or '' }}" placeholder="CyberGuard MSP India" />
+        </div>
+        <div class="form-group">
+          <label>MSP Cover Tagline</label>
+          <input name="white_label_tagline" type="text" value="{{ ctx.org.white_label_tagline or '' }}" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Save Plan / Branding</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="card">
+    <h2 class="section-title">Append-Only Hash-Chained Custody Log (Latest 100)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Seq</th><th>UTC Timestamp</th><th>Actor</th><th>Action</th><th>Case</th><th>Prev Hash</th><th>Entry Hash</th></tr>
+        </thead>
+        <tbody>
+          {% for row in custody_logs %}
+          <tr>
+            <td>#{{ row.seq }}</td>
+            <td class="mono">{{ row.timestamp_iso }}</td>
+            <td>{{ row.actor_email }}</td>
+            <td><strong>{{ row.action }}</strong></td>
+            <td class="mono">{{ row.case_id[:8] + '...' if row.case_id else '-' }}</td>
+            <td class="mono">{{ row.prev_hash[:12] }}...</td>
+            <td class="mono">{{ row.entry_hash[:16] }}...</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{% endblock %}
